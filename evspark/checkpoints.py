@@ -37,10 +37,13 @@ def default_ckpt_dir() -> Path:
 
 
 def _from_hf(name: str, dest: Path) -> Path:
-    from huggingface_hub import hf_hub_download
+    from huggingface_hub import snapshot_download
 
-    path = hf_hub_download(HF_REPO, f"{name}.pt", local_dir=str(dest))
-    return Path(path)
+    # config.json 是 HF 下载量统计的哨兵文件（docs/hub/models-download-stats：
+    # 只有哨兵文件的 GET/HEAD 会被计数），与 .pt 一并拉取使 HF 侧能统计下载。
+    snapshot_download(HF_REPO, allow_patterns=["config.json", f"{name}.pt"],
+                      local_dir=str(dest))
+    return dest / f"{name}.pt"
 
 
 def _from_modelscope(name: str, dest: Path) -> Path:
