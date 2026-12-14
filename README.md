@@ -1,27 +1,34 @@
 ![EvSpark illustration comparing one base at a time with several bases per decoding round](assets/evspark-cover.webp)
 
-# EvSpark — lossless speculative decoding for Evo2
+# EvSpark — Lossless speculative decoding for hybrid DNA language models
 
 [**Paper (bioRxiv)**](https://www.biorxiv.org/content/10.64898/2026.09.02.749017)
 · [DOI](https://doi.org/10.64898/2026.09.02.749017)
 · [Hugging Face](https://huggingface.co/dinghhhhhhhhhhhhhhh/EvSpark)
 · [ModelScope](https://www.modelscope.cn/models/dinghao1120/EvSpark)
 
-EvSpark accelerates single-stream Evo2 generation by **2.2–3.3×** (7B→40B) with a
-small distilled drafter, while staying **provably lossless**: every block is verified
-against the target model's distribution (rejection sampling), and greedy output is
-token-for-token identical to native decoding.
+EvSpark accelerates single-sequence generation in hybrid DNA language models.
+A small drafter proposes several bases at once, and the target model verifies the
+block in parallel. After verification, EvSpark restores the convolutional,
+recurrent, and attention states to the last accepted position without replaying
+the accepted bases. In exact arithmetic, sampling preserves the target model’s distribution.
 
-## Results at a glance
+We evaluate EvSpark on **Evo2**, a family of DNA language models built on the
+hybrid StripedHyena2 architecture. On 43 real-sequence prompts, EvSpark delivers a
+**2.96× mean speedup** over native decoding on Evo2 7B. With drafters retrained for
+Evo2 20B and 40B, mean speedups on the same prompts range from **2.18× to 2.46×**.
 
-Evo2 7B (bf16), single stream, RTX 4090. Suite = 48 genomic prompts (43 real +
-5 random) × 1024 tokens, three training seeds. The packaged prompt pack
-(`evspark/data/eval_prompts_24.json`) is a self-contained 24-prompt subset.
+## Results on Evo2
+
+Each run generates 1,024 tokens from a single prompt. The full benchmark adds
+five synthetic controls to the 43 real-sequence prompts. We evaluated Evo2 7B
+in bf16 on an RTX 4090 across three drafter training seeds. The repository
+includes a 24-prompt subset (`evspark/data/eval_prompts_24.json`).
 
 | Metric | Value |
 |---|---|
-| Suite mean speedup, flagship drafter (γ=12, 150M supervised positions), all-48 | **3.27×** |
-| — flagship, real-sequence subset (43 prompts) | 2.96× |
+| Mean speedup on 43 real-sequence prompts, flagship drafter (γ=12, 150M supervised positions) | **2.96×** |
+| Mean speedup on all 48 prompts, same drafter | 3.27× |
 | Suite mean, lower-budget drafter (γ=12, 30M) | 3.15× / 2.82× (all-48 / real-43) |
 | Long context: *E. coli* genome, 262k | 1.97× / 2.28× / 2.43× (3 seeds) |
 | Speedup vs context length | flat from 1k to 51k (GTDB 3-contig) |
@@ -42,13 +49,13 @@ Full protocol, per-region table, ablations and training timings are in the
 
 ![demo](assets/evspark_demo.gif)
 
-*Same prompt, same weights — left: native, right: EvSpark. Both sample from the same distribution (T=1.0, top_k=4) with different random seeds, so the sequences legitimately differ; the guarantee is distributional equivalence (and token-for-token identity in greedy mode).*
+*Native Evo2 (left) and EvSpark (right) sample from the same prompt with the same model weights. The runs use different random seeds (T=1.0, top_k=4).*
 
-Evo2 is a **StripedHyena2 hybrid** (hyena IIR filters + sparse attention), so classic
-KV-cache rollback does not apply. EvSpark contributes replay-free **state-slice
-rollback** over Hyena IIR/FIR state and attention KV, a **γ-parallel distilled
-drafter** conditioned on injected mid/late-layer hidden states, and **exact block
-verification** with initial-state injection.
+In Evo2, the three states that must agree at the accepted position are the FIR
+input history, the IIR recurrent state, and the attention KV cache. EvSpark
+retains intermediate states during verification so decoding can resume at that
+position. Across 48 prompts and six checkpoints, greedy decoding showed no
+non-tie divergences from native Evo2.
 
 <details>
 <summary>View the EvSpark architecture diagram</summary>
