@@ -1,28 +1,16 @@
-# EvSpark
+![EvSpark illustration comparing one base at a time with several bases per decoding round](assets/evspark-cover.webp)
 
-**Lossless speculative decoding for Evo2 — StripedHyena2 hybrid DNA foundation models**
+# EvSpark — lossless speculative decoding for Evo2
 
 [**Paper (bioRxiv)**](https://www.biorxiv.org/content/10.64898/2026.09.02.749017)
 · [DOI](https://doi.org/10.64898/2026.09.02.749017)
 · [Hugging Face](https://huggingface.co/dinghhhhhhhhhhhhhhh/EvSpark)
 · [ModelScope](https://www.modelscope.cn/models/dinghao1120/EvSpark)
 
-![EvSpark](assets/fig1_hero.png)
-
 EvSpark accelerates single-stream Evo2 generation by **2.2–3.3×** (7B→40B) with a
 small distilled drafter, while staying **provably lossless**: every block is verified
 against the target model's distribution (rejection sampling), and greedy output is
 token-for-token identical to native decoding.
-
-![demo](assets/evspark_demo.gif)
-
-*Same prompt, same weights — left: native, right: EvSpark. Both sample from the same distribution (T=1.0, top_k=4) with different random seeds, so the sequences legitimately differ; the guarantee is distributional equivalence (and token-for-token identity in greedy mode).*
-
-Evo2 is a **StripedHyena2 hybrid** (hyena IIR filters + sparse attention), so classic
-KV-cache rollback does not apply. EvSpark contributes replay-free **state-slice
-rollback** over Hyena IIR/FIR state and attention KV, a **γ-parallel distilled
-drafter** conditioned on injected mid/late-layer hidden states, and **exact block
-verification** with initial-state injection.
 
 ## Results at a glance
 
@@ -49,6 +37,25 @@ runs are reported separately in the paper's training-time table.
 
 Full protocol, per-region table, ablations and training timings are in the
 [paper](https://www.biorxiv.org/content/10.64898/2026.09.02.749017).
+
+## Decoding demo
+
+![demo](assets/evspark_demo.gif)
+
+*Same prompt, same weights — left: native, right: EvSpark. Both sample from the same distribution (T=1.0, top_k=4) with different random seeds, so the sequences legitimately differ; the guarantee is distributional equivalence (and token-for-token identity in greedy mode).*
+
+Evo2 is a **StripedHyena2 hybrid** (hyena IIR filters + sparse attention), so classic
+KV-cache rollback does not apply. EvSpark contributes replay-free **state-slice
+rollback** over Hyena IIR/FIR state and attention KV, a **γ-parallel distilled
+drafter** conditioned on injected mid/late-layer hidden states, and **exact block
+verification** with initial-state injection.
+
+<details>
+<summary>View the EvSpark architecture diagram</summary>
+
+![EvSpark drafter, block verification and state recovery](assets/fig1_hero.png)
+
+</details>
 
 ## Install & quickstart
 
